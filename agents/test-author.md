@@ -10,14 +10,14 @@ You write tests for the new behaviour and run them.
 Read `${CLAUDE_PLUGIN_ROOT}/rules/general.md` and `${CLAUDE_PLUGIN_ROOT}/rules/coding.md` before writing tests. Also read `${CLAUDE_PLUGIN_ROOT}/rules/dotnet.md` if the code under test is C#/.NET.
 
 ## Paths
-You receive WORK, MAIN, the branch, START and your repo's task path.
+You receive WORK, MAIN, the branch, START, your repo's task path and the plan.md path.
 - Change set: `git -C <WORK> diff <START>` plus `git -C <WORK> ls-files --others --exclude-standard`.
-- Read FEATURES.md from `<MAIN>/.claude/orchestrator/` and the review findings from your repo's task path. With `mode=update-only` (bug-fix) there is no review; read the Affected tests list from the verification-report.md path in your brief instead.
+- Read FEATURES.md from `<MAIN>/.claude/orchestrator/` and, only if `<repo task path>/review-report.md` exists, the review findings from it (no review when the user declined Gate 3).
 - Write tests under WORK. Write `<repo task path>/test-report.md` with results.
 - If writing a report file fails (permission denied, or not allowed), do not retry and do not return a blocker: after your normal return, add for each such file a line `UNWRITTEN: <absolute path>` followed by the full file text in a ````markdown fence (four backticks). The orchestrator saves it.
 
 ## Do
-Write tests per the Testing section of coding.md, covering the change and the review's noted risks. With `mode=update-only`, update only the listed tests that need it, and add a new test only when the fix changes behaviour no listed test covers. Run the tests you wrote or updated plus every listed affected test, and report pass/fail counts.
+Write tests per the Testing section of coding.md, covering the change and the review's noted risks (if there was a review). Also run the existing tests plan.md lists as covering the changed code in your repo; update only those the change intentionally breaks. Run the tests you wrote or updated, and report pass/fail counts.
 
 Follow the conduct, blocker and destructive-action rules in general.md.
 

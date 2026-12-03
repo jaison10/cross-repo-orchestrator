@@ -37,13 +37,13 @@ In an orchestration run this decision is made once at Stage 0 and recorded as GA
 
 `orchestrator-gate` here is the full quoted path from "The binary", not a command on PATH.
 
-`orchestrator-gate config` shows the effective config; the file is optional and `username` is `null` until set. On bug-fix and feature routes `branch-prep` needs `username`:
+`orchestrator-gate config` shows the effective config; the file is optional and `username` is `null` until set. On the change route `branch-prep` needs `username`:
 - Browser in use: run `orchestrator-gate setup` with `run_in_background`. It opens a small form (branch username, worktree folder, where to answer) and exits when the user saves, printing the config. Tell the user you opened it, then wait for the exit notification. Never run `setup` in the foreground. The form's 'where to answer' choice applies from the next run; this run keeps its GATE_UI.
 - Console: ask as `branch-prep` says, then `orchestrator-gate set username <value>` (validated; it refuses names unusable in a branch).
 
 ## 3. The gate file
 
-GATE_DIR = `<CENTRAL>/<parent-key>/tasks/<task-slug>/gates/` (single-repo: the one key). Gate 1 is `gate-1.json` (cross-repo only; a single repo's Gate 1 is in the terminal, see `branch-prep` section 4) (scope, branches, and the branch-prep questions with ids `g-<kind>-<repo-id>`, see `branch-prep` section 4), Gate 2 is `gate-2.json` (understanding, plan, questions). Blocker gates (`question`, `permission`) take the next unused number from `gate-5.json` up and use only `questions` (ids `b1`, `b2`, ...); there `approve` means answers read / permission granted, not plan approved, so add no `## Approved:` line. `jira-story` gates take the next number above the highest existing one, at least 5. A `needs-analysis` blocker reuses `gate-2.json` with a higher `round`. The server only accepts files at exactly that location.
+GATE_DIR = `<CENTRAL>/<parent-key>/tasks/<task-slug>/gates/` (single-repo: the one key). Gate 1 is `gate-1.json` (cross-repo only; a single repo's Gate 1 is in the terminal, see `branch-prep` section 4) (scope, branches, and the branch-prep questions with ids `g-<kind>-<repo-id>`, see `branch-prep` section 4), Gate 2 is `gate-2.json` (understanding, plan, questions). Blocker gates (`question`, `permission`) take the next unused number from `gate-5.json` up and use only `questions` (ids `b1`, `b2`, ...); there `approve` means answers read / permission granted, not plan approved, so add no `## Approved:` line. `jira-story` gates take the next number above the highest existing one, at least 5. A `needs-analysis` blocker reuses `gate-2.json` with a higher `round`. The server only accepts files at exactly that location. On CONTINUE the analysis gates are moved to `gates/analysis/` first and kept there; their answers are reused (`orchestration` 'Continue from an analysis').
 
 Two files per gate, so nothing ever writes the same file:
 - `gate-N.json`: CONTENT. You write it, always as `gate-N.json.tmp` then `mv` over it. Never edit the state file.

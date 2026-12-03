@@ -17,8 +17,8 @@ Rule: completeness of DECISIONS, brevity of EXPLANATION. List every consequentia
 - Open questions — genuine blockers only, numbered.
 No code dumps, no file-by-file walkthrough.
 
-## Report view (analysis route) — what the browser page renders
-On the analysis route the report is the deliverable, so it is shown as a page, not read in a terminal. Write for a reader who skims: short, structured, diagrams over prose. The page splits the text on `## ` headings into collapsible sections, so use exactly these headings, in this order, and leave out any that do not apply:
+## Report view (`/orch:analysis`) — what the browser page renders
+On the analysis route (`/orch:analysis`) the report is the deliverable, so it is shown as a page, not read in a terminal. Write for a reader who skims: short, structured, diagrams over prose. The page splits the text on `## ` headings into collapsible sections, so use exactly these headings, in this order, and leave out any that do not apply:
 
 - `## TL;DR` — 1 to 3 lines, at most 280 characters. The direct answer to the request.
 - `## How it works` — one or two diagrams in ```mermaid fences. A `flowchart TD`/`LR` for control or data flow, a `sequenceDiagram` for calls between components or repos. At most about 10 nodes and 4 words per label. If a diagram would be bigger, split it. If the thing is a flat list, skip the diagram: no diagram beats a wrong one.

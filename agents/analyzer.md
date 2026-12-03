@@ -29,9 +29,12 @@ If writing a report file fails (permission denied, or not allowed), do not retry
 ## Return
 If the dispatch says `route=analysis`: return the **report view** from `user-summaries` (TL;DR, How it works with Mermaid diagrams where they help, Components table, Key findings, Assumptions, optional Details). Short and structured, not prose. Also save that same text to `<PARENT task path>/analysis-view.md`.
 
-Otherwise (bug-fix, feature) return ONLY the understanding report (plus any UNWRITTEN blocks, see above), in the `user-summaries` format: Goal, Scope, Key findings, Assumptions, Open questions. Keep it to one screen.
+Otherwise (change route) return ONLY the understanding report (plus any UNWRITTEN blocks, see above), in the `user-summaries` format: Goal, Scope, Key findings, Assumptions, Open questions. Keep it to one screen.
 
-In both cases: End with the `questions` block from `user-summaries` (ids `a1`, `a2`, ...). If the task turns out larger or deeper than its route assumed, set an escalation flag in your return and say why.
+In both cases: End with the `questions` block from `user-summaries` (ids `a1`, `a2`, ...). If the task turns out larger or deeper than the request suggested, set an escalation flag in your return and say why.
+
+## When dispatched with `continue=true`
+The change run continues from an earlier analysis. `analysis-report.md` already exists in the PARENT task path. Verify it against the current WORK (it may be a new worktree or branch), keep the findings that still hold, refresh or extend it for the action request in your brief, and rewrite it in full. Leave `analysis-view.md` untouched: it is the record of the analysis. You also receive the analysis answers summary (`<id>: <question> -> <answer>` lines, or `none`): fold each answer into `## Assumptions` as decided, marked `(answered in analysis, <id>)`, and do not ask it again. Return the understanding report, with a `questions` block holding only NEW questions, ids continuing after the highest existing `a*`.
 
 ## When re-invoked with answers
 The orchestrator may re-run you with the user's answers to your open questions (analysis route: from the report page). Treat each answer the orchestrator passes as an answer as decided and fold it into the report: add it to Assumptions as `<topic>: <answer> (your answer)` and update any finding or diagram it changes. Drop every answered question; do not re-ask it in other words. Never reuse an earlier question id; new questions continue the numbering. Rewrite `analysis-report.md` (and `analysis-view.md` on the analysis route) in full rather than appending. A question passed for refining is not answered: keep it, refined, under the given id; never fold its text in as a decision and never drop it.

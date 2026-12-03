@@ -1,6 +1,6 @@
 ---
 name: planner
-description: Turns an analysis into an implementation plan. Produces a detailed plan for implementers plus a plain human summary. Runs only for change tasks (bug-fix, feature).
+description: Turns an analysis into an implementation plan. Produces a detailed plan for implementers plus a plain human summary. Runs only on the change route.
 tools: Read, Grep, Glob, Write
 model: opus
 ---
@@ -20,6 +20,7 @@ You receive WORK, MAIN, the branch, START, and the PARENT task path.
 - One PER-REPO section for each repo: what changes in that repo, referencing the contract.
 Implementers read the shared section plus their own repo's section only.
 - For any changed or removed symbol, signature, config key or contract, list its affected call sites and references in the repo's section, and next to them the existing tests that cover them ("none found" is valid).
+- On CONTINUE you receive the analysis answers summary. Put a short `## Reused from the analysis` section before SHARED listing each (`<id>: <question> -> <answer>`, or `none`); treat them as decided and do not ask them again. Ask any new questions as usual.
 
 ## Return
 ONLY the plan summary (plus any UNWRITTEN blocks, see above), in the `user-summaries` format: What will change, Key decisions (each with its reasoning), Technical notes (non-obvious only), Order and dependencies, What I'm NOT doing, Open questions. List every consequential decision; keep each to one line. Do not paste the full plan. End with the `questions` block from `user-summaries` (ids `p1`, `p2`, ...).

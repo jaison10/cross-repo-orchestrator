@@ -1,28 +1,35 @@
 # cross-repo-orchestrator
 
-A Claude Code plugin that analyses, fixes and builds features across one or many repos. It detects single vs cross-repo, picks only the stages the task needs, prepares the git branch, and stops at gates where you decide. Gates 1 and 2 can be answered in a **browser page** instead of the console.
+A Claude Code plugin that analyses, fixes and builds features across one or many repos. It has two commands: a read-only analysis and a full change pipeline. It detects single vs cross-repo, prepares the git branch, and stops at gates where you decide. Gates 1 and 2 can be answered in a **browser page** instead of the console.
 
 ## Commands
 
-### `/orch:orchestrate [--analysis | --fix | --feature] <requirement>`
+### `/orch:analysis <question>`
 
-Runs the pipeline described in [How it works](#how-it-works). The flag can be anywhere in the request and is stripped from the requirement.
+Read-only analysis, shown as a report page. No branch, no plan, no source changes (it may refresh the ARCHITECTURE.md and FEATURES.md notes in `.claude/orchestrator/`).
 
-| Option | Effect | Example |
-|---|---|---|
-| `--analysis` | Read-only analysis, shown as a report page. No branch, no plan. | `/orch:orchestrate --analysis how are refunds calculated` |
-| `--fix` | Bug-fix route: narrow analysis, light plan, Gate 2, implement, verify. | `/orch:orchestrate --fix refund total ignores tax` |
-| `--bug` | Alias for `--fix`. | `/orch:orchestrate --bug login fails after timeout` |
-| `--feature` | Feature route: all stages and gates. | `/orch:orchestrate --feature add partial refunds` |
-| none | You pick the route in the console; the guess is marked (Recommended). | `/orch:orchestrate add partial refunds` |
-
-Two different route flags make it ask which one you meant. You can change the route later at any gate.
+```
+/orch:analysis how are refunds calculated
+```
 
 An analysis is shown in the browser as a short report: a TL;DR, flowcharts and sequence diagrams (drawn offline, no network), a components table, findings and assumptions, with collapsible sections, Expand/Collapse all, a "Show details" toggle, Copy as Markdown, enlargeable diagrams and Print. If you answer any of its open questions, **Re-analyse with my answers** sends them back and the page shows the updated report as a new round; Done ignores unsent answers.
 
+### `/orch:orchestrate <requirement>`
+
+Runs the change pipeline described in [How it works](#how-it-works) (bug fixes and features alike): analyse, plan, approve, build, verify, review, test.
+
+```
+/orch:orchestrate refund total ignores tax
+/orch:orchestrate continue
+/orch:orchestrate continue add the tax to the refund total
+/orch:orchestrate C:/Users/me/.orchestrator/shop-1a2b3c4d/tasks/refund-tax-2026-11-15 implement the fix
+```
+
+**Continuing from an analysis.** After a report, say "implement it" (or run `/orch:orchestrate continue`) and the change run starts from that analysis. Questions about the report ("what if...?", "is that risky?") are answered and start nothing. The analysis and your answers on its page are kept and reused, so you are not asked them again. A task folder path continues an analysis only; to pick up an interrupted change run, use `/resume`.
+
 ### `/orch:show <file.md>`
 
-Opens any markdown file (plan, old analysis) as a report page, the same way as an analysis. No pipeline run. Always uses the browser, whatever `ui` says; prints to the console only if `start` fails. Done closes it, "Show in terminal instead" prints it, and you can ask follow-up questions on the page. No Re-analyse button (that is analysis-route only).
+Opens any markdown file (plan, old analysis) as a report page, the same way as an analysis. No pipeline run. Always uses the browser, whatever `ui` says; prints to the console only if `start` fails. Done closes it, "Show in terminal instead" prints it, and you can ask follow-up questions on the page. No Re-analyse button (that is `/orch:analysis` only).
 
 ```
 /orch:show C:/Users/me/.orchestrator/shop-1a2b3c4d/tasks/refund-endpoint-2026-11-15/plan.md
@@ -81,10 +88,8 @@ The orchestrator is the main thread (your session model). It never reads repo so
 
 ```mermaid
 flowchart TD
-    A["You run /orch:orchestrate with a request"] --> B{"Did you add a flag?<br/>--analysis, --fix, --feature"}
-    B -- "yes" --> C["Job type is set"]
-    B -- "no" --> D["Claude asks you to pick the job type"]
-    D --> C
+    A["You run /orch:analysis or /orch:orchestrate"] --> B{"Which command?"}
+    B --> C["Job type set: analysis or change"]
     C --> E{"Is the current folder one git repo?"}
     E -- "yes" --> F["One repo"]
     E -- "no, it holds several repos" --> G["Several repos"]
@@ -100,7 +105,7 @@ flowchart TD
     R --> M
     L --> M{"Job type"}
     M -- "analysis" --> N["Only fetch from the remote and warn<br/>if your copy is behind. No branch is made"]
-    M -- "bug-fix / feature" --> O["New branch (or worktree) is created,<br/>or Claude stays on your branch.<br/>Next: analysis"]
+    M -- "change" --> O["New branch fix/ or feat/ (or worktree)<br/>is created, or Claude stays on your branch.<br/>Next: analysis"]
 ```
 
 **Plain-language key**
@@ -108,9 +113,9 @@ flowchart TD
 | Term | Meaning |
 |---|---|
 | Browser or terminal | Approvals open as pages from a local server (port 4402), or in the terminal when `ui` is `console`, you are on SSH, or the server cannot start (Claude says why once). Gate 1 for a single repo is always in the terminal. |
-| New branch / Stay | Per repo. **New branch** (recommended) starts fresh from the remote base, taking your uncommitted changes along. **Stay** works on your current branch as it is; Claude warns you if that is the base (like master). |
+| New branch / Stay | Per repo. **New branch** (recommended) starts fresh from the remote base, as `fix/` or `feat/` (recommended from your wording; you confirm), taking your uncommitted changes along. **Stay** works on your current branch as it is; Claude warns you if that is the base (like master). |
 | Keep / Stash / Worktree | For a new branch over uncommitted changes. **Keep** carries them over, **Stash** sets them aside (`git stash pop` restores them), **Worktree** makes the branch in a separate folder and leaves yours untouched. |
-| Resume | Running the same task again while on its branch (or its worktree) continues there: no branch question, uncommitted changes stay, start point = where the branch left the base. |
+| Resume | Running the same task again while on its branch (or its worktree) continues there: no branch question, uncommitted changes stay, start point = where the branch left the base. To pick up an interrupted change run in a fresh session, use `/resume`; a task folder path only continues an analysis. |
 | Work folder, main folder, start point | Agent terms: where code is edited (your repo or the worktree), your main repo folder, and the commit the new branch starts from (usually `origin/<base branch>`; the current commit when you stay). |
 
 ### Stages after Gate 1: analyze, plan, approve, build, check
@@ -122,18 +127,17 @@ flowchart TD
     A["Analyzer (opus) reads the code.<br/>Writes: analysis-report.md"] --> R{"Job type"}
     R -- "analysis" --> S["Report opens in the browser.<br/>Writes: analysis-view.md. Run ends here"]
     S -- "Re-analyse with my answers" --> A
-    R -- "bug-fix / feature" --> P["Planner (opus) writes the plan.<br/>Writes: plan.md (shorter for bug-fix)"]
+    R -- "change" --> P["Planner (opus) writes the plan.<br/>Writes: plan.md"]
     P --> G2["GATE 2 page: read the plan,<br/>answer questions, then Approve or Request changes"]
     G2 -- "Request changes" --> P
     G2 -- "Approve" --> I["Implementer (opus) edits the code,<br/>one per repo. Notes its choices in decisions.md"]
     I -. "stuck: needs your answer" .-> BL["Blocker: see When an agent gets stuck below.<br/>After your answer, the implementer continues"]
     BL -.-> I
     I --> V["Verifier (sonnet) compares the change<br/>with the plan. Writes: verification-report.md"]
-    V -- "bug-fix, tests cover the change" --> G4
-    V -- "bug-fix, none" --> K
-    V -- "feature" --> G3["GATE 3 (terminal): start a code review?"]
-    G3 --> CR["Code-reviewer (opus). Writes: review-report.md"]
-    CR --> G4["GATE 4 (terminal): write tests?"]
+    V --> G3["GATE 3 (terminal): start a code review?"]
+    G3 -- "yes" --> CR["Code-reviewer (opus). Writes: review-report.md"]
+    CR --> G4["GATE 4 (terminal): write tests,<br/>and update and run the plan's covering tests?"]
+    G3 -- "no" --> G4
     G4 --> T["Test-author (sonnet) writes and runs tests.<br/>Writes: test-report.md"]
     T --> K["Knowledge-updater (haiku) refreshes<br/>CLAUDE.md, ARCHITECTURE.md, FEATURES.md"]
     K --> E["Final reminders: any stash you made,<br/>worktree folders to remove"]
@@ -147,12 +151,12 @@ flowchart TD
 | Implementer | Edits only what the plan says, in the work folder, and never commits. |
 | Verifier | Flags anything that differs from the plan and edits nothing. |
 | decisions.md | The implementer's log of its choices, in the repo's `.claude/orchestrator/`. |
+| Continue | After a report, say "implement it" or run `/orch:orchestrate continue`; the change run reuses the analysis and your answers. |
 
 | Job type | Stages |
 |---|---|
-| analysis | Setup, Gate 1 (repos only), fetch, analyzer, report page. Stops there: no branch, no plan. |
-| bug-fix | Setup, Gate 1, analyzer (narrow), planner (short), **Gate 2 (always)**, implementer, verifier, knowledge-updater. If the verifier finds existing tests that cover the change, Gate 4 (terminal) asks whether the test-author should update and run them, with no new tests unless the fix changes behaviour they do not cover. No code review unless you ask (the verifier still checks the change against the plan). |
-| feature | Everything, including Gates 3 and 4. |
+| analysis (via `/orch:analysis`) | Setup, Gate 1 (repos only), fetch, analyzer, report page. Stops there: no branch, no plan. |
+| change (via `/orch:orchestrate`) | Everything: setup, Gate 1, analyzer, planner, **Gate 2 (always)**, implementer, verifier, Gates 3 and 4, test-author, knowledge-updater. |
 | several repos | Any job type: discovery runs first, and Gate 1 shows the repo list and branch choices together. |
 
 ### When an agent gets stuck (blockers)
@@ -188,7 +192,7 @@ flowchart TD
 |---|---|---|---|---|
 | 0, gates, branch prep | orchestrator (main thread) | inherits the session model | request, config, git state | the approval pages (`gates/gate-N.json`); reads your answers (`gate-N.state.json`) |
 | 0b (cross-repo) | discovery | haiku | repo names, listings, first ~50 lines of README/CLAUDE.md, manifests | a short list of likely repos with a reason each (no files written) |
-| analyze | analyzer | opus | code in the work folder, ARCHITECTURE.md, FEATURES.md | `analysis-report.md`, `analysis-view.md` (analysis route), ARCHITECTURE.md/FEATURES.md if missing or stale |
+| analyze | analyzer | opus | code in the work folder, ARCHITECTURE.md, FEATURES.md | `analysis-report.md`, `analysis-view.md` (`/orch:analysis`), ARCHITECTURE.md/FEATURES.md if missing or stale |
 | plan | planner | opus | `analysis-report.md`, code in the work folder | `plan.md` |
 | implement | implementer | opus | approved `plan.md` (shared + own repo section), `rules/*.md` | code in the work folder, choices logged in `decisions.md` |
 | verify | verifier | sonnet | `plan.md`, the git diff since the branch started, plus new files | `verification-report.md` |
@@ -279,7 +283,7 @@ In the commands below, `GATE` is the full path of the binary for your platform, 
 
 **Gate 1 asked in the terminal, not the page.** Expected for a single repo: its questions are few, so Claude asks them one at a time in the terminal. Several repos use the page.
 
-**Gate 2 was skipped.** The implementer must never run before you approve Gate 2, on bug-fix too. Without `## Approved:` in `plan.md` the implementer returns a blocker. Tell Claude: "Show Gate 2 for plan.md before implementing." The analysis route has no Gate 2 by design (its report page is the only approval-style page).
+**Gate 2 was skipped.** The implementer must never run before you approve Gate 2, on every change run. Without `## Approved:` in `plan.md` the implementer returns a blocker. Tell Claude: "Show Gate 2 for plan.md before implementing." `/orch:analysis` has no Gate 2 by design (its report page is the only approval-style page).
 
 **A question asked on the page got no answer.** The `wait` behind the page timed out (30 idle minutes, exit code 2) or the run ended, so nothing is listening. Tell Claude "continue the gate" (it re-runs `GATE wait <gate-file> --round <N>`); the page keeps its state at the same URL. Raise the timeout with `GATE set idleMinutes 60`.
 
