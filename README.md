@@ -1,6 +1,40 @@
 # cross-repo-orchestrator
 
-A Claude Code plugin that analyses, fixes and builds features across one or many repos. It has two commands: a read-only analysis and a full change pipeline. It detects single vs cross-repo, prepares the git branch, and stops at gates where you decide. Gates 1 and 2 can be answered in a **browser page** instead of the console.
+A Claude Code plugin that analyses code, fixes bugs and builds features in one repo or across many.
+
+## Summary
+
+- **Two jobs:** a read-only analysis (`/orch:analysis`) and a full change pipeline (`/orch:orchestrate`).
+- **One repo or many:** it detects whether the task needs one repo or several and picks the repos for you to confirm.
+- **Specialist agents:** analyse, plan, implement, verify, review, test and update the docs, each with its own model and job.
+- **You decide at gates:** branch setup (Gate 1), plan approval (Gate 2), review (Gate 3) and tests (Gate 4). Nothing is implemented before you approve the plan.
+- **Browser pages:** plans, reports and questions are shown as readable pages with diagrams and copy buttons; short yes/no questions stay in the terminal.
+- **Safe by default:** works on the current branch, a new branch or a worktree as you choose, edits only what the plan needs, and asks before any destructive action.
+- **Extras:** standalone code review (`/orch:code-review`), open any markdown as a page (`/orch:show`), and turn a plan into a Jira story (`/orch:jira-story`).
+
+## Install
+
+In Claude Code:
+
+```
+/plugin marketplace add jaison10/cross-repo-orchestrator
+/plugin install orch@repo-orchestrator-marketplace
+/reload-plugins
+```
+
+### Update
+
+```
+/plugin marketplace update repo-orchestrator-marketplace
+/plugin update orch@repo-orchestrator-marketplace
+/reload-plugins
+```
+
+If `/plugin update` is not available, run `/plugin uninstall orch@repo-orchestrator-marketplace`, then `/plugin install orch@repo-orchestrator-marketplace`, then `/reload-plugins`. Updating brings the prebuilt binaries; there is nothing to build.
+
+Optional: agents save reports under `~/.orchestrator/`. If you are asked to approve those writes, allow them once by adding `"Edit(~/.orchestrator/**)"` to `permissions.allow` in `~/.claude/settings.json`, or for one session run `/add-dir ~/.orchestrator` (expand `~`). Runs work without this.
+
+Nothing else to install. The browser page is served by a small binary that ships inside the plugin (Windows x64, macOS Apple silicon, Linux x64 including WSL) and carries its own runtime.
 
 ## Commands
 
@@ -53,30 +87,6 @@ Plan path is optional. Turns an existing `plan.md` into one PM-style Jira story 
 /orch:jira-story <full path to plan.md>
 /orch:jira-story C:/Users/me/.orchestrator/shop-1a2b3c4d/tasks/refund-endpoint-2026-11-15/plan.md
 ```
-
-## Install
-
-In Claude Code:
-
-```
-/plugin marketplace add jaison10/cross-repo-orchestrator
-/plugin install orch@repo-orchestrator-marketplace
-/reload-plugins
-```
-
-### Update
-
-```
-/plugin marketplace update repo-orchestrator-marketplace
-/plugin update orch@repo-orchestrator-marketplace
-/reload-plugins
-```
-
-If `/plugin update` is not available, run `/plugin uninstall orch@repo-orchestrator-marketplace`, then `/plugin install orch@repo-orchestrator-marketplace`, then `/reload-plugins`. Updating brings the prebuilt binaries; there is nothing to build.
-
-Optional: agents save reports under `~/.orchestrator/`. If you are asked to approve those writes, allow them once by adding `"Edit(~/.orchestrator/**)"` to `permissions.allow` in `~/.claude/settings.json`, or for one session run `/add-dir ~/.orchestrator` (expand `~`). Runs work without this.
-
-Nothing else to install. The browser page is served by a small binary that ships inside the plugin (Windows x64, macOS Apple silicon, Linux x64 including WSL) and carries its own runtime.
 
 ## How it works
 
