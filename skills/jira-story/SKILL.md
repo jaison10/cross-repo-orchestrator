@@ -1,7 +1,7 @@
 ---
 name: jira-story
 description: Generates a PM-style Jira story from an existing implementation plan and shows it in the browser with Jira copy buttons. User-invoked only, never run by the orchestrator.
-argument-hint: "[full path to plan.md]"
+argument-hint: "[task name or plan path]"
 disable-model-invocation: true
 model: sonnet
 ---
@@ -13,9 +13,13 @@ Turn an existing plan into one Jira story written the way a PM would write it. T
 Runs on the main thread. You write every file yourself; never hand writing to a subagent (subagents cannot write reports).
 
 ## Input
-1. If the user gave a plan path (`$ARGUMENTS`), use it.
-2. Otherwise, under `~/.orchestrator/<key>/tasks/` (the key of the current folder, as `orchestration` defines it: the repo-key, or the parent-key when the folder holds several repos), take the task folders that contain `plan.md`. Use the newest by plan.md modified time whose plan.md has a `## Approved:` line; if none is approved, use the newest with plan.md. Optionally read `analysis-report.md` from the same folder, for Background only.
-3. If no plan is found, say so and stop. Do not invent one.
+Pick the plan with the first rule that applies to `$ARGUMENTS`:
+1. A path to an existing `.md` file (full or relative to the current folder): use it. This is the last resort for the user, never required.
+2. Words that match a task folder name under `~/.orchestrator/<key>/tasks/` (case-insensitive, any word, e.g. `refund` matches `refund-tax-2026-11-15`): use the newest matching folder that contains `plan.md`.
+3. Anything else, or nothing: ignore the words (`write story`, `please`). Under the same `tasks/` folder, take the task folders that contain `plan.md`; use the newest by plan.md modified time whose plan.md has a `## Approved:` line, or the newest with plan.md if none is approved.
+
+`<key>` is the key of the current folder, as `orchestration` defines it: the repo-key, or the parent-key when the folder holds several repos. Optionally read `analysis-report.md` from the same folder, for Background only.
+If rule 2 words match no folder, say so in one line and continue with rule 3. If no plan is found, say so and stop. Do not invent one.
 4. The task folder is the plan's folder. If a user-given plan path is not inside `~/.orchestrator/<key>/tasks/<task-slug>/`, use `~/.orchestrator/<repo-key>/tasks/jira-<plan-stem>-<YYYY-MM-DD>/` instead (repo-key as the `orchestration` skill defines it) for both `jira/` and `gates/`.
 
 ## Template (fill every section; respect every limit)

@@ -73,11 +73,21 @@ The full change pipeline, for bug fixes and features: analyse, plan, approve, bu
 
 **Continue from an analysis:** after a report, say "implement it" or run `/orch:orchestrate continue`. The run reuses the analysis and your answers. To pick up an interrupted change run, use `/resume`.
 
-### `/orch:show <file.md>`
+### `/orch:show [plan | analysis | task name | path]`
 
-Opens any markdown file (a plan, an old report) as a page in the browser. No pipeline run.
+Opens a plan or report as a page in the browser. No pipeline run. Nothing is required. Ways to use it, easiest first:
+
+| You type | What happens |
+|---|---|
+| nothing | the newest task's plan (or its analysis if there is no plan) |
+| `plan`, `analysis`, `verification`, `review` or `test` | that report from the newest task that has it |
+| a task name, e.g. `refund` | that task's plan (or analysis); add a kind to pick a file: `refund analysis` |
+| a path to any `.md` file | that file (last resort; full or relative path) |
 
 ```
+/orch:show
+/orch:show plan
+/orch:show refund analysis
 /orch:show C:/Users/me/.orchestrator/shop-1a2b3c4d/tasks/refund-endpoint-2026-11-15/plan.md
 ```
 
@@ -90,12 +100,21 @@ Reviews uncommitted changes (or the last commit if the tree is clean) with no pi
 /orch:code-review C:/src/shop-api
 ```
 
-### `/orch:jira-story [full path to plan.md]`
+### `/orch:jira-story [task name or plan path]`
 
-Turns a `plan.md` into one Jira story, shown as a page with Copy buttons (Jira Cloud or wiki markup). The path is optional: without it, the newest task of the current repo that has a plan is used (an approved plan first). Pass the full path only to pick another one.
+Turns a plan into one Jira story, shown as a page with Copy buttons (Jira Cloud or wiki markup). Nothing is required. Ways to use it, easiest first:
+
+| You type | What happens |
+|---|---|
+| nothing | the newest plan of the current repo (an approved one first) |
+| any words, e.g. `write story` | the words are ignored; same as nothing |
+| a task name, e.g. `refund` | the newest plan whose task folder name contains it |
+| a path to a `plan.md` | that plan (last resort; full or relative path) |
 
 ```
 /orch:jira-story
+/orch:jira-story write story
+/orch:jira-story refund
 /orch:jira-story C:/Users/me/.orchestrator/shop-1a2b3c4d/tasks/refund-endpoint-2026-11-15/plan.md
 ```
 
@@ -109,21 +128,24 @@ Works out what kind of job this is, which repos are involved and where the chang
 
 ```mermaid
 flowchart TD
-    A["You run /orch:analysis or /orch:orchestrate"] --> B{"Where did you open Claude Code?"}
-    B -- "inside one repo" --> C["One repo"]
-    B -- "folder of repos" --> D["Discovery agent (haiku) suggests the repos.<br/>Reads names and notes only, not code"]
-    C --> E{"Command"}
+    A["You run a command"] --> B{"Where is Claude Code open?"}
+    B -- "inside one repo" --> E{"Which command?"}
+    B -- "folder of repos" --> D["Discovery agent suggests repos"]
     D --> E
-    E -- "/orch:analysis" --> F["Fetch and warn if your copy is behind.<br/>No branch, no questions<br/>(several repos: confirm the repo list on a page)"]
-    E -- "/orch:orchestrate" --> G["Read-only check of each repo:<br/>uncommitted changes, branch name in use"]
-    G -- "merge in progress or detached HEAD" --> X["Run stops. Fix it, then run again"]
-    G -- "same task, already on its branch" --> R["Resume there. No questions"]
-    G --> L["GATE 1: new branch or stay?<br/>One repo: asked in the terminal.<br/>Several repos: one browser page.<br/>With uncommitted changes: Keep, Stash or Worktree"]
-    L --> O["Branch or worktree is created, or Claude stays on your branch"]
-    F --> N["Next: analyzer"]
+    E -- "/orch:analysis" --> F["Fetch, warn if behind"]
+    F --> N["Analyzer"]
+    E -- "/orch:orchestrate" --> G["Check each repo"]
+    G -- "merge in progress" --> X["Stop: fix it, run again"]
+    G -- "already on task branch" --> R["Resume, no questions"]
     R --> N
+    G --> L["GATE 1: new branch or stay?"]
+    L -- "new branch + uncommitted changes" --> M["Keep, Stash or Worktree?"]
+    L -- "stay, or clean repo" --> O["Create branch, or stay"]
+    M --> O
     O --> N
 ```
+
+Gate 1 is asked in the terminal for one repo, and on a browser page for several repos (a merge or rebase in progress, or a detached HEAD, stops the run).
 
 | Term | Meaning |
 |---|---|
@@ -137,24 +159,23 @@ Nothing is built until you approve the plan at Gate 2.
 
 ```mermaid
 flowchart TD
-    A["Analyzer (opus) reads the code.<br/>Writes: analysis-report.md"] --> R{"Command"}
-    R -- "/orch:analysis" --> S["Report opens in the browser. Run ends here"]
-    S -- "Re-analyse with my answers" --> A
-    R -- "/orch:orchestrate" --> P["Planner (opus) writes the plan.<br/>Writes: plan.md"]
-    P --> G2["GATE 2 page: read the plan,<br/>answer questions, then Approve or Request changes"]
+    A["Analyzer (opus)<br/>analysis-report.md"] --> R{"Which command?"}
+    R -- "/orch:analysis" --> S["Report page. Run ends"]
+    S -- "Re-analyse" --> A
+    R -- "/orch:orchestrate" --> P["Planner (opus)<br/>plan.md"]
+    P --> G2["GATE 2: approve the plan (browser)"]
     G2 -- "Request changes" --> P
-    G2 -- "Approve" --> I["Implementer (opus) edits the code, one per repo.<br/>Logs its choices in decisions.md"]
-    I -. "stuck" .-> BL["Blocker (see section 3).<br/>After your answer the implementer continues"]
+    G2 -- "Approve" --> I["Implementer (opus)<br/>edits the code"]
+    I -. "stuck" .-> BL["Blocker, see section 3"]
     BL -.-> I
-    I --> V["Verifier (sonnet) compares the change with the plan.<br/>Writes: verification-report.md"]
-    V --> G3["GATE 3 (terminal): code review?"]
-    G3 -- "yes" --> CR["Code-reviewer (opus).<br/>Writes: review-report.md"]
+    I --> V["Verifier (sonnet)<br/>verification-report.md"]
+    V --> G3["GATE 3: code review? (terminal)"]
+    G3 -- "yes" --> CR["Code-reviewer (opus)<br/>review-report.md"]
     G3 -- "no" --> G4
-    CR --> G4["GATE 4 (terminal): write and run tests?"]
-    G4 -- "yes" --> T["Test-author (sonnet).<br/>Writes: test-report.md"]
+    CR --> G4["GATE 4: write tests? (terminal)"]
+    G4 -- "yes" --> T["Test-author (sonnet)<br/>test-report.md"]
     G4 -- "no" --> K
-    T --> K["Knowledge-updater (haiku) refreshes<br/>CLAUDE.md, ARCHITECTURE.md, FEATURES.md"]
-    K --> E["Final reminders: stashes made, worktrees to remove"]
+    T --> K["Knowledge-updater (haiku)<br/>refreshes the docs"]
 ```
 
 The implementer never commits and edits only what the plan says. The verifier edits nothing. Bug fixes are treated the same way: the verifier lists the existing tests the change affects, and Gate 4 asks whether to update and run them.
@@ -165,18 +186,19 @@ An agent that cannot continue stops and asks instead of guessing. Claude shows i
 
 ```mermaid
 flowchart TD
-    A["An agent stops and reports it is stuck"] --> B{"Why?"}
-    B -- "The plan or analysis is wrong or missing something" --> C["Analyzer or planner runs again"]
-    C --> D["Gate 2 opens again with the revised plan.<br/>You approve again"]
-    D --> Z["Stuck agent continues"]
-    B -- "It needs a decision only you can make" --> E["A page shows the question with options"]
-    E --> F["Your answer is added to plan.md"]
+    A["Agent is stuck"] --> B{"Why?"}
+    B -- "plan is wrong" --> C["Planner re-runs"]
+    C --> D["You approve the new plan"]
+    D --> Z["Agent continues"]
+    B -- "needs your decision" --> E["Page asks you"]
+    E --> F["Answer saved in plan.md"]
     F --> Z
-    B -- "It needs a risky action<br/>(delete files, change a database, install packages)" --> G["A page shows the action, why,<br/>the risk and a safer option"]
-    G -- "you approve" --> H["Permission is recorded in plan.md"]
-    H --> Z
+    B -- "needs a risky action" --> G["Page shows action and risk"]
+    G -- "you approve" --> Z
     G -- "you deny" --> Z2["Agent continues without it"]
 ```
+
+A risky action is something like deleting files, changing a database or installing packages.
 
 ### Agents and models
 
