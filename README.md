@@ -91,13 +91,14 @@ Opens a plan or report as a page in the browser. No pipeline run. Nothing is req
 /orch:show C:/Users/me/.orchestrator/shop-1a2b3c4d/tasks/refund-endpoint-2026-11-15/plan.md
 ```
 
-### `/orch:code-review [repo or path]`
+### `/orch:code-review [repo path] [what to review]`
 
-Reviews uncommitted changes (or the last commit if the tree is clean) with no pipeline. No path means the current folder. Writes `~/.orchestrator/<repo-key>/reviews/review-<timestamp>.md`.
+Reviews uncommitted changes (or the last commit if the tree is clean), in the current folder or the repo path you give. Or say what to review: `branch`, `last 3 commits`, `staged`, a file or folder. Read the report in the browser with `/orch:show review`.
 
 ```
 /orch:code-review
-/orch:code-review C:/src/shop-api
+/orch:code-review branch
+/orch:code-review C:/src/shop-api last 3 commits
 ```
 
 ### `/orch:jira-story [task name or plan path]`

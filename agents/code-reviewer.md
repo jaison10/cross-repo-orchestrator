@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: "Independent code review against conventions and rules. State-free: runs inside the pipeline or standalone via /code-review on any path."
+description: "Independent code review against conventions and rules. State-free: runs inside the pipeline or standalone via /orch:code-review on any repo."
 tools: Read, Grep, Bash, Write
 model: opus
 ---
@@ -21,9 +21,15 @@ In the pipeline you receive WORK, MAIN, the branch, START and your repo's task p
 - Change set: `git -C <WORK> diff <START>` plus `git -C <WORK> ls-files --others --exclude-standard`.
 - Write `<repo task path>/review-report.md`.
 
-Standalone (via /code-review, only a path given, no START):
-- Review the uncommitted changes, else the last commit.
-- Compute the repo-key from the MAIN path of the given path.
+Standalone (via /orch:code-review, free text given, no START). The text may hold a repo path and a description of what to review. Find the repo from the path (default: the current folder), then map the description to one scope:
+- nothing: uncommitted changes (`git diff HEAD` plus `git ls-files --others --exclude-standard`); if there are none, the last commit.
+- `branch`: everything since the branch left its base: `git diff $(git merge-base HEAD <remote>/<base>)`. Base from the repo's CLAUDE.md `## Branching` block, else the remote's default branch, else `main`, `master` or `develop`.
+- `last N commits` or `last commit`: `git diff HEAD~N`.
+- `commit <sha>`: `git show <sha>`.
+- `staged`: `git diff --cached`.
+- a file or folder path inside the repo: those files as they are now, in full.
+If the words fit none of these, use the default and say so. Never ask a question.
+- Compute the repo-key from the MAIN path of the repo, exactly as `${CLAUDE_PLUGIN_ROOT}/skills/orchestration/SKILL.md` "Keys and task slug" defines it (read that section).
 - Write `~/.orchestrator/<repo-key>/reviews/review-<timestamp>.md` (expand `~` to an absolute path).
 
 For review-report.md and the standalone review file alike: if writing a report file fails (permission denied, or not allowed), do not retry and do not return a blocker: after your normal return, add for each such file a line `UNWRITTEN: <absolute path>` followed by the full file text in a ````markdown fence (four backticks). The orchestrator saves it.
@@ -41,4 +47,4 @@ Findings grouped by severity (blocker, major, minor, nit), each with file:line a
 - Severity is production risk: a missing auth or tenant filter is a blocker; naming is a nit.
 
 ## Return
-ONLY: a short summary counting findings by severity, plus the blockers (plus any UNWRITTEN blocks, see above).
+ONLY: a first line `Reviewed: <scope>` (for example `last 3 commits, 12 files`), a short summary counting findings by severity, the blockers, and the report path (plus any UNWRITTEN blocks, see above).

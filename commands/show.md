@@ -9,7 +9,7 @@ What to show: $ARGUMENTS
 
 1. Pick the file with the first rule that applies. `<key>` is the key of the current folder as the `orchestration` skill defines it (repo-key, or parent-key when the folder holds several repos); task folders are under `~/.orchestrator/<key>/tasks/` (expand `~` yourself).
    - A path to an existing `.md` file (full or relative to the current folder): that file. Never required.
-   - A kind word: `plan` is `plan.md`, `analysis` is `analysis-report.md`, `verification` is `verification-report.md`, `review` is `review-report.md`, `test` is `test-report.md`. Use that file from the newest task folder that has it. A task-name word too (matches a folder name, case-insensitive, e.g. `refund`): use that folder's file, newest match if several.
+   - A kind word: `plan` is `plan.md`, `analysis` is `analysis-report.md`, `verification` is `verification-report.md`, `review` is `review-report.md` (or the newest `~/.orchestrator/<repo-key>/reviews/review-*.md` from `/orch:code-review`; take whichever is newer), `test` is `test-report.md`. Use that file from the newest task folder that has it. A task-name word too (matches a folder name, case-insensitive, e.g. `refund`): use that folder's file, newest match if several.
    - Only a task-name word, no kind: that folder's `plan.md`, else its `analysis-report.md`.
    - Nothing, or only words that match nothing: the newest task folder's `plan.md`, else its `analysis-report.md`.
    - Nothing found: say so in one line and stop. If a path was given but is missing or not `.md`, say so and stop.
